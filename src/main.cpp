@@ -46,6 +46,86 @@ void changeWindowSize(GLFWwindow* window, int width, int height)
 	glViewport(0, 0, width, height);
 }
 
+// 共通のシェーダーコードをまとめる関数
+GLuint compileShader(GLenum type, const char* code, const char* label)
+{
+	// シェーダー1本分の入れ物を作成
+	GLuint shaderID = glCreateShader(type);
+	cout << label << " shader ID : " << shaderID << endl;
+
+	// シェーダーオブジェクトにGLSLのコードを渡す
+	glShaderSource(shaderID, 1, &code, nullptr);
+
+	// シェーダーをコンパイルする
+	glCompileShader(shaderID);
+
+	// 正常にコンパイルできたかを尋ねる
+	GLint successShaderCompile = 0;
+	glGetShaderiv(shaderID, GL_COMPILE_STATUS, &successShaderCompile);
+	cout << label << " shader compile success? : " << successShaderCompile << endl;
+
+	// 失敗した場合にログを受け取る
+	if (successShaderCompile == 0)
+	{
+		// ログを受け取るための配列を作成
+		char logArray[512];
+		glGetShaderInfoLog(shaderID, 512, nullptr, logArray);
+		cout << label << " shader compile false..." << endl;
+		cout << logArray << endl;
+	}
+	else
+	{
+		cout << label << " shader compile success!" << endl;
+	}
+
+	return shaderID;
+}
+
+// シェーダーの作成とシェーダープログラムをまとめる関数
+GLuint createProgram(const char* vertexCode, const char* fragmentCode)
+{
+	// 頂点シェーダー、フラグメントシェーダーを作成
+	GLuint vertexShaderID = compileShader(GL_VERTEX_SHADER, vertexCode, "vertex");	// 頂点シェーダー
+	GLuint fragmentShaderID = compileShader(GL_FRAGMENT_SHADER, fragmentCode, "fragment");	// フラグメントシェーダー
+
+	// シェーダープログラムのIDを作成
+	GLuint shaderProgramID = glCreateProgram();
+	cout << "shader program ID : " << shaderProgramID << endl;
+	// シェーダープログラムに取り付ける頂点シェーダーとフラグメントシェーダーを指定
+	glAttachShader(shaderProgramID, vertexShaderID);
+	glAttachShader(shaderProgramID, fragmentShaderID);
+
+	// リンクするシェーダープログラムを指定
+	glLinkProgram(shaderProgramID);
+
+	// 正常にリンクできたかを尋ねる
+	GLint successShaderProgramLink = 0;
+	glGetProgramiv(shaderProgramID, GL_LINK_STATUS, &successShaderProgramLink);
+	cout << "shader program link success? : " << successShaderProgramLink << endl;
+
+	// 失敗した場合にログを受け取る
+	if (successShaderProgramLink == 0)
+	{
+		// ログを受け取るための配列を作成
+		char logArray[512];
+		glGetProgramInfoLog(shaderProgramID, 512, nullptr, logArray);
+		cout << "shader program link false..." << endl;
+		cout << logArray << endl;
+	}
+	else
+	{
+		cout << "shader program link success!" << endl;
+	}
+
+	// リンクが終了し不要になったシェーダーオブジェクトを破棄する
+	glDeleteShader(vertexShaderID);
+	glDeleteShader(fragmentShaderID);
+
+	// プログラムIDを返す
+	return shaderProgramID;
+
+}
+
 int main()
 {
 	// -----ここから始まり-----
@@ -212,36 +292,6 @@ void main()
 	cout << vertexShaderCode;
 	cout << "----------" << endl;
 
-	// 頂点シェーダー用
-	// シェーダー1本分の入れ物を作成
-	GLuint vertexShaderID = glCreateShader(GL_VERTEX_SHADER);
-	cout << "vertex shader ID : " << vertexShaderID << endl;
-
-	// シェーダーオブジェクトにGLSLのコードを渡す
-	glShaderSource(vertexShaderID, 1, &vertexShaderCode, nullptr);
-
-	// シェーダーをコンパイルする
-	glCompileShader(vertexShaderID);
-
-	// 正常にコンパイルできたかを尋ねる
-	GLint successVertexShaderCompile = 0;
-	glGetShaderiv(vertexShaderID, GL_COMPILE_STATUS, &successVertexShaderCompile);
-	cout << "vertex shader compile success? : " << successVertexShaderCompile << endl;
-
-	// 失敗した場合にログを受け取る
-	if (successVertexShaderCompile == 0)
-	{
-		// ログを受け取るための配列を作成
-		char logArray[512];
-		glGetShaderInfoLog(vertexShaderID, 512, nullptr, logArray);
-		cout << "vertex shader compile false..." << endl;
-		cout << logArray << endl;
-	}
-	else
-	{
-		cout << "vertex shader compile success!" << endl;
-	}
-
 	// フラグメントシェーダーを記述
 	const char* fragmentShaderCode = R"(#version 330 core
 in vec2 texturePosOut;
@@ -254,69 +304,9 @@ void main()
 }
 )";
 
-	// フラグメントシェーダー用
-	// シェーダー1本分の入れ物を作成
-	GLuint fragmentShaderID = glCreateShader(GL_FRAGMENT_SHADER);
-	cout << "fragment shader ID : " << fragmentShaderID << endl;
-
-	// シェーダーオブジェクトにGLSLのコードを渡す
-	glShaderSource(fragmentShaderID, 1, &fragmentShaderCode, nullptr);
-
-	// シェーダーをコンパイルする
-	glCompileShader(fragmentShaderID);
-
-	// 正常にコンパイルできたかを尋ねる
-	GLint successFragmentShaderCompile = 0;
-	glGetShaderiv(fragmentShaderID, GL_COMPILE_STATUS, &successFragmentShaderCompile);
-	cout << "fragment shader compile success? : " << successFragmentShaderCompile << endl;
-
-	// 失敗した場合にログを受け取る
-	if (successFragmentShaderCompile == 0)
-	{
-		// ログを受け取るための配列を作成
-		char logArray[512];
-		glGetShaderInfoLog(fragmentShaderID, 512, nullptr, logArray);
-		cout << "fragment shader compile false..." << endl;
-		cout << logArray << endl;
-	}
-	else
-	{
-		cout << "fragment shader compile success!" << endl;
-	}
-
 	// シェーダープログラム（頂点シェーダーとフラグメントシェーダーをリンクしたもの）を作成する
 	// シェーダープログラムのIDを作成
-	GLuint shaderProgramID = glCreateProgram();
-	cout << "shader program ID : " << shaderProgramID << endl;
-	// シェーダープログラムに取り付ける頂点シェーダーとフラグメントシェーダーを指定
-	glAttachShader(shaderProgramID, vertexShaderID);
-	glAttachShader(shaderProgramID, fragmentShaderID);
-
-	// リンクするシェーダープログラムを指定
-	glLinkProgram(shaderProgramID);
-
-	// 正常にリンクできたかを尋ねる
-	GLint successShaderProgramLink = 0;
-	glGetProgramiv(shaderProgramID, GL_LINK_STATUS, &successShaderProgramLink);
-	cout << "shader program link success? : " << successShaderProgramLink << endl;
-
-	// 失敗した場合にログを受け取る
-	if (successShaderProgramLink == 0)
-	{
-		// ログを受け取るための配列を作成
-		char logArray[512];
-		glGetProgramInfoLog(shaderProgramID, 512, nullptr, logArray);
-		cout << "shader program link false..." << endl;
-		cout << logArray << endl;
-	}
-	else
-	{
-		cout << "shader program link success!" << endl;
-	}
-
-	// リンクが終了し不要になったシェーダーオブジェクトを破棄する
-	glDeleteShader(vertexShaderID);
-	glDeleteShader(fragmentShaderID);
+	GLuint shaderProgramID = createProgram(vertexShaderCode, fragmentShaderCode);
 
 	// シェーダープログラムのuniformに値を入れる
 	GLint modelMatrixLocation = glGetUniformLocation(shaderProgramID, "modelMatrix");
@@ -485,9 +475,6 @@ void main()
 		// 使用するシェーダープログラムに回転させるための行列を送る
 		glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, modelMatrix2.m);
 
-		// 使用するシェーダープログラムに射影変換するための行列を送る
-		glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, projectionMatrix.m);
-
 		// 矩形を描画する
 		// EBOに入っている番号を前から読み、その順で頂点を使って三角形を出す
 		glDrawElements(GL_TRIANGLES, sizeof(triangleVer) / sizeof(int), GL_UNSIGNED_INT, (void*)0);
@@ -495,9 +482,6 @@ void main()
 		// 3つ目の箱を描画
 		// 使用するシェーダープログラムに回転させるための行列を送る
 		glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, modelMatrix3.m);
-
-		// 使用するシェーダープログラムに射影変換するための行列を送る
-		glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, projectionMatrix.m);
 
 		// 矩形を描画する
 		// EBOに入っている番号を前から読み、その順で頂点を使って三角形を出す

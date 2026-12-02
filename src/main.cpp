@@ -428,22 +428,9 @@ void main()
 		// 平行移動させるための行列
 		Mat4 translateMatrix = Mat4::translate(Vec3(0.0f, 0.0f, -5.0f));
 		// Z軸回転させるための行列
-		Mat4 rotateMatrix = Mat4::rotateZ(loopTime);
+		//Mat4 rotateMatrix = Mat4::rotateZ(loopTime);
 		// 拡大縮小させるための行列
 		Mat4 scaleMatrix = Mat4::scale(Vec3(0.5f, 0.5f, 0.5f));
-
-		Mat4 modelMatrix1 = translateMatrix * Mat4::rotateY(loopTime);
-
-		// 2つ目の箱の行列
-		translateMatrix = Mat4::translate(Vec3(2.0f, 0.0f, 0.0f));
-		Mat4 translateMatrix2 = Mat4::translate(Vec3(0.0f, 0.0f, -5.0f));
-		// モデルを動かす行列を作成
-		Mat4 modelMatrix2 =translateMatrix2 * Mat4::rotateY(loopTime) * translateMatrix * Mat4::rotateX(loopTime) * scaleMatrix;
-
-		// 3つ目の箱の行列
-		translateMatrix = Mat4::translate(Vec3(5.0f, 0.0f, -20.0f));
-		scaleMatrix = Mat4::scale(Vec3(4.0f, 4.0f, 4.0f));
-		Mat4 modelMatrix3 = translateMatrix * scaleMatrix;
 		
 		// 使用するシェーダープログラムに送るための射影行列を作成
 		Mat4 projectionMatrix = Mat4::perspective(PI / 3.0f, aspect, 0.1f, 100.0f);
@@ -461,31 +448,32 @@ void main()
 		// 使用するシェーダープログラムを指定する
 		glUseProgram(shaderProgramID);
 
-		// 使用するシェーダープログラムに回転させるための行列を送る
-		glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, modelMatrix1.m);
-
 		// 使用するシェーダープログラムに射影変換するための行列を送る
 		glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, projectionMatrix.m);
 
-		// 箱を描画する
-		// EBOに入っている番号を前から読み、その順で頂点を使って三角形を出す
-		glDrawElements(GL_TRIANGLES, sizeof(triangleVer) / sizeof(int), GL_UNSIGNED_INT, (void*)0);
+		// 全体を動かす行列を作成する
+		Mat4 workdMatrix = Mat4::translate(Vec3(0.0f, -1.0f, -6.0f)) * Mat4::rotateX(30.0f * PI / 180.0f) * Mat4::translate(Vec3(0.0f, 1.0f, 6.0f));
 
-		// 2つ目の箱を描画
-		// 使用するシェーダープログラムに回転させるための行列を送る
-		glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, modelMatrix2.m);
+		// 箱を床のように描画する
+		int n = 5;
+		for (int i = 0; i < n; i++)
+		{
+			for (int j = 0; j < n; j++)
+			{
+				float leftX = -(n - 1) * 1.5f / 2.0f;  
+				float x = leftX + j * 1.5f;              
+				Mat4 modelMatrix = Mat4::translate(Vec3(0.0f ,0.3 * sin(loopTime + x), 0.0f)) * Mat4::translate(Vec3(x, -1.0f, -3.0f + i * -1.5f)) * Mat4::rotateY(loopTime + (float)i + (float)j);
+				// 全体を動かす行列をかける
+				modelMatrix = workdMatrix * modelMatrix;
 
-		// 矩形を描画する
-		// EBOに入っている番号を前から読み、その順で頂点を使って三角形を出す
-		glDrawElements(GL_TRIANGLES, sizeof(triangleVer) / sizeof(int), GL_UNSIGNED_INT, (void*)0);
+				// 使用するシェーダープログラムに回転させるための行列を送る
+				glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, modelMatrix.m);
 
-		// 3つ目の箱を描画
-		// 使用するシェーダープログラムに回転させるための行列を送る
-		glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, modelMatrix3.m);
-
-		// 矩形を描画する
-		// EBOに入っている番号を前から読み、その順で頂点を使って三角形を出す
-		glDrawElements(GL_TRIANGLES, sizeof(triangleVer) / sizeof(int), GL_UNSIGNED_INT, (void*)0);
+				// 箱を描画する
+				// EBOに入っている番号を前から読み、その順で頂点を使って三角形を出す
+				glDrawElements(GL_TRIANGLES, sizeof(triangleVer) / sizeof(int), GL_UNSIGNED_INT, (void*)0);
+			}
+		}
 
 		// ----- present -----
 		// 描く絵を切り替える（ダブルバッファ。OpenGLはバックバッファに描く）

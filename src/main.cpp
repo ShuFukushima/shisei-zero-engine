@@ -173,6 +173,9 @@ int main()
 	// OpenGLがどのウィンドウに対してグラフィックス描画をするかを指定する（今回なら上で作成したウィンドウ）
 	glfwMakeContextCurrent(window);
 
+	// 画面が1秒間に決まった回数だけ書き変わる
+	glfwSwapInterval(1);
+
 	// GLADにOpenGLの関数の場所をいれる（失敗したら戻り値0）
 	int openglVersion = gladLoadGL(glfwGetProcAddress);
 	if (openglVersion == 0)
@@ -398,6 +401,15 @@ void main()
 	// 深度によって捨てるという処理を始める
 	glEnable(GL_DEPTH_TEST);
 
+	// カメラをWASDで移動させる
+	Vec3 cameraPos = Vec3(0.0f, 1.0f, 2.0f);   // カメラの場所
+	Vec3 forward = Vec3(0.0f, 0.0f, -1.0f);    // 前の向き(この1本では固定。7本目でマウスで変える)
+	Vec3 up = Vec3(0.0f, 1.0f, 0.0f);          // 上の向き
+
+	// カメラの進む距離を一定にする
+	float speed = 3.0f;				// 1秒に進む距離
+	double lastTime = glfwGetTime();// 前のフレームの時刻
+
 	// -----ここから毎フレーム-----
 
 	while (!glfwWindowShouldClose(window))
@@ -425,15 +437,44 @@ void main()
 		// 時間に応じて行き来するxの値（行列作成時用）
 		float xValue = (float)sinValue + -0.5f;
 
-		// 画像を変換するための4×4の行列を作成
-		// 回転時の歪みを修正するための行列
-		Mat4 modifyMatrix = Mat4::scale(Vec3(0.75f, 1.0f, 1.0f));
-		// 平行移動させるための行列
-		Mat4 translateMatrix = Mat4::translate(Vec3(0.0f, 0.0f, -5.0f));
-		// Z軸回転させるための行列
-		//Mat4 rotateMatrix = Mat4::rotateZ(loopTime);
-		// 拡大縮小させるための行列
-		Mat4 scaleMatrix = Mat4::scale(Vec3(0.5f, 0.5f, 0.5f));
+		// 前のフレームからの経過時間を求める
+		float deltaTime = (float)(loopTime - lastTime);	// 前のフレームから何秒経ったか
+		lastTime = loopTime;							// 次フレームのために、現在時刻を記録
+
+		// 右の向きを調べる
+		Vec3 right = normalize(cross(Vec3(0.0f, 0.0f, -1.0f), Vec3(0.0f, 1.0f, 0.0f)));
+
+		// 移動方向をまとめるための変数
+		Vec3 moveDir;
+
+		// キーが押されているかを調べる
+		if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+		{
+			moveDir = moveDir + forward;
+		}
+		if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+		{
+			moveDir = moveDir - forward;
+		}
+		if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+		{
+			moveDir = moveDir + right;
+		}
+		if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+		{
+			moveDir = moveDir - right;
+		}
+		if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+		{
+			moveDir = moveDir + up;
+		}
+		if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+		{
+			moveDir = moveDir - up;
+		}
+
+		moveDir = normalize(moveDir);							// 斜め入力時に大きさが1以上にならないようにする
+		cameraPos = cameraPos + moveDir * speed * deltaTime;	// カメラを移動させる
 		
 		// 使用するシェーダープログラムに送るための射影行列を作成
 		Mat4 projectionMatrix = Mat4::perspective(PI / 3.0f, aspect, 0.1f, 100.0f);
@@ -455,10 +496,7 @@ void main()
 		glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, projectionMatrix.m);
 
 		// カメラの向く方向を決定する
-		Vec3 floorCenter = Vec3(0.0f, -1.0f, -6.0f);
-		Vec3 offset = Vec3(8.0f * (float)sin(loopTime), 4.0f, 8.0f * (float)cos(loopTime));
-		Vec3 eye = floorCenter + offset;
-		Mat4 viewMatrix = lookAt(eye, floorCenter, Vec3(0.0f, 1.0f, 0.0f));
+		Mat4 viewMatrix = lookAt(cameraPos, cameraPos + forward, up);
 
 		// 使用するシェーダープログラムにビュー行列を送る
 		glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, viewMatrix.m);

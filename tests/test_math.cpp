@@ -214,6 +214,18 @@ void testMat4()
 	transRotVec_Z = projectPoint(rotateXMat4, Vec3(0.0f, 0.0f, 1.0f));
 	assert(nearlyEqual(transRotVec_Y, Vec3(0.0f, 0.0f, 1.0f)));
 	assert(nearlyEqual(transRotVec_Z, Vec3(0.0f, -1.0f, 0.0f)));
+	Mat4 transposeMat4 = Mat4::rotateY(0.7f);
+	transposeMat4 = transposeMat4 * transpose(transposeMat4);
+	for (int i = 0; i < 16; i++)
+	{
+		assert(nearlyEqual(transposeMat4.m[i], identityM4.m[i]));
+	}
+	Mat4 lookTestA = lookAt(Vec3(0.0f, 0.0f, 5.0f), Vec3(0.0f, 0.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f));
+	Vec3 lookVecA = transformPoint(lookTestA, Vec3(0.0f, 0.0f, 0.0f));
+	assert(nearlyEqual(lookVecA, Vec3(0.0f, 0.0f, -5.0f)));
+	Mat4 lookTestB = lookAt(Vec3(5.0f, 0.0f, 0.0f), Vec3(0.0f, 0.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f));
+	Vec3 lookVecB = transformPoint(lookTestB, Vec3(0.0f, 0.0f, -1.0f));
+	assert(nearlyEqual(lookVecB, Vec3(1.0f, 0.0f, -5.0f)));
 
 }
 

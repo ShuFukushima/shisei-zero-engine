@@ -129,6 +129,41 @@ inline Mat4 operator* (const Mat4& a, const Mat4& b)
 	return returnMat4;
 }
 
+inline Mat4 transpose(const Mat4& mat4)
+{
+	Mat4 returnMat4;
+	for (int col = 0; col < 4; col++)
+	{
+		for (int row = 0; row < 4; row++)
+		{
+			returnMat4.m[col * 4 + row] = mat4.m[row * 4 + col];
+
+		}
+	}
+
+	return returnMat4;
+}
+
+inline Mat4 lookAt(const Vec3& eye, const Vec3& target, const Vec3& up)
+{
+	Vec3 f = normalize(target - eye);
+	Vec3 r = normalize(cross(f, up));
+	Vec3 u = cross(r, f);
+
+	Mat4 rotation = Mat4::identity();
+	rotation.m[0] = r.x;
+	rotation.m[1] = r.y;
+	rotation.m[2] = r.z;
+	rotation.m[4] = u.x;
+	rotation.m[5] = u.y;
+	rotation.m[6] = u.z;
+	rotation.m[8] = f.x * -1.0f;
+	rotation.m[9] = f.y * -1.0f;
+	rotation.m[10] = f.z * -1.0f;
+
+	return transpose(rotation) * Mat4::translate(eye * -1.0f);
+}
+
 inline Vec3 transformPoint(const Mat4& mat4, const Vec3& vec3)
 {
 	float vecArray[] = { vec3.x, vec3.y, vec3.z, 1 };

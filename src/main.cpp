@@ -278,11 +278,12 @@ layout (location = 1) in vec2 texturePos;
 out vec2 texturePosOut;
 
 uniform mat4 modelMatrix;
+uniform mat4 viewMatrix;
 uniform mat4 projectionMatrix;
 
 void main()
 {
-	gl_Position = projectionMatrix * modelMatrix * vec4(vertexInput, 1.0);
+	gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(vertexInput, 1.0);
 
 	texturePosOut = texturePos;
 }
@@ -313,6 +314,8 @@ void main()
 	cout << "modelMatrix location : " << modelMatrixLocation << endl;
 	GLint projectionMatrixLocation = glGetUniformLocation(shaderProgramID, "projectionMatrix");
 	cout << "projectionMatrix location : " << projectionMatrixLocation << endl;
+	GLint viewMatrixLocation = glGetUniformLocation(shaderProgramID, "viewMatrix");
+	cout << "viewMatrix Location : " << viewMatrixLocation << endl;
 
 	// VAO（VBOをどう読めばいいか）を作成し、バインドする
 	GLuint vaoID = 0;
@@ -451,8 +454,14 @@ void main()
 		// 使用するシェーダープログラムに射影変換するための行列を送る
 		glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, projectionMatrix.m);
 
-		// 全体を動かす行列を作成する
-		Mat4 workdMatrix = Mat4::translate(Vec3(0.0f, -1.0f, -6.0f)) * Mat4::rotateX(30.0f * PI / 180.0f) * Mat4::translate(Vec3(0.0f, 1.0f, 6.0f));
+		// カメラの向く方向を決定する
+		Vec3 floorCenter = Vec3(0.0f, -1.0f, -6.0f);
+		Vec3 offset = Vec3(8.0f * (float)sin(loopTime), 4.0f, 8.0f * (float)cos(loopTime));
+		Vec3 eye = floorCenter + offset;
+		Mat4 viewMatrix = lookAt(eye, floorCenter, Vec3(0.0f, 1.0f, 0.0f));
+
+		// 使用するシェーダープログラムにビュー行列を送る
+		glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, viewMatrix.m);
 
 		// 箱を床のように描画する
 		int n = 5;
@@ -463,8 +472,6 @@ void main()
 				float leftX = -(n - 1) * 1.5f / 2.0f;  
 				float x = leftX + j * 1.5f;              
 				Mat4 modelMatrix = Mat4::translate(Vec3(0.0f ,0.3 * sin(loopTime + x), 0.0f)) * Mat4::translate(Vec3(x, -1.0f, -3.0f + i * -1.5f)) * Mat4::rotateY(loopTime + (float)i + (float)j);
-				// 全体を動かす行列をかける
-				modelMatrix = workdMatrix * modelMatrix;
 
 				// 使用するシェーダープログラムに回転させるための行列を送る
 				glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, modelMatrix.m);

@@ -64,6 +64,18 @@ void testVec3()
 	Vec3 crossAB = cross(normalA, normalB);
 	assert(nearlyEqual(dot(crossAB, normalA), 0.0f));
 	assert(nearlyEqual(dot(crossAB, normalB), 0.0f));
+
+	float yaw = 0.0f;
+	float pitch = 0.0f;
+	Vec3 lookForward = directionFromAngles(yaw, pitch);
+	assert(nearlyEqual(lookForward, Vec3(0.0f, 0.0f, -1.0f)));
+	yaw = PI / 2.0f;
+	lookForward = directionFromAngles(yaw, pitch);
+	assert(nearlyEqual(lookForward, Vec3(1.0f, 0.0f, 0.0f)));
+	yaw = 0.0f;
+	pitch = PI / 6.0f;
+	lookForward = directionFromAngles(yaw, pitch);
+	assert(nearlyEqual(lookForward, Vec3(0.0f, 0.5f, -0.866025f)));
 }
 
 void testMat4()
@@ -226,6 +238,8 @@ void testMat4()
 	Mat4 lookTestB = lookAt(Vec3(5.0f, 0.0f, 0.0f), Vec3(0.0f, 0.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f));
 	Vec3 lookVecB = transformPoint(lookTestB, Vec3(0.0f, 0.0f, -1.0f));
 	assert(nearlyEqual(lookVecB, Vec3(1.0f, 0.0f, -5.0f)));
+
+
 
 }
 

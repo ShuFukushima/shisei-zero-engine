@@ -9,6 +9,39 @@
 
 using namespace std;
 
+// 上下左右の角度
+float yaw = 0.0f;		
+float pitch = 0.0f;		
+// 前に呼ばれた時のx,yの値
+double lastX = 0.0;
+double lastY = 0.0;
+// まだ1回も呼ばれていないことを覚える変数
+bool isFirstMove = true;
+
+// カーソルが動くたびに GLFW が呼ぶ
+void onCursorMove(GLFWwindow* window, double x, double y)
+{
+	// 最初の1回は急激な変化を防ぐために値更新のみ
+	if (isFirstMove)
+	{
+		lastX = x;
+		lastY = y;
+		isFirstMove = false;
+		return;
+	}
+
+	// x, y は、窓の左上を (0, 0) とした、カーソルの場所。y は下へ行くほど大きい
+	// 縦横に動いた量
+	double dx = x - lastX;
+	double dy = y - lastY;
+
+	lastX = x;
+	lastY = y;
+
+	yaw = yaw + (float)dx * 0.002f;
+	pitch = pitch - (float)dy * 0.002f;
+}
+
 // キー入力のコールバックの定義
 void callKey(GLFWwindow* window, int firstKeyNum, int num, int pressState, int secondKeyNum)
 {
@@ -216,6 +249,10 @@ int main()
 
 	// コールバック関数にキー入力時の処理を記述した関数を登録
 	glfwSetKeyCallback(window, callKey);
+	// コールバック関数にマウスカーソル移動時の処理を記述した関数を登録
+	glfwSetCursorPosCallback(window, onCursorMove);
+	// カーソルを隠し、窓の外へ出ないようにする
+	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 	// コールバック関数にウィンドウサイズが変更されたときの処理を記述した関数を登録
 	glfwSetFramebufferSizeCallback(window, changeWindowSize);
 
@@ -403,7 +440,7 @@ void main()
 
 	// カメラをWASDで移動させる
 	Vec3 cameraPos = Vec3(0.0f, 1.0f, 2.0f);   // カメラの場所
-	Vec3 forward = Vec3(0.0f, 0.0f, -1.0f);    // 前の向き(この1本では固定。7本目でマウスで変える)
+	Vec3 forward = Vec3(0.0f, 0.0f, -1.0f);    // 前の向き
 	Vec3 up = Vec3(0.0f, 1.0f, 0.0f);          // 上の向き
 
 	// カメラの進む距離を一定にする
@@ -441,8 +478,30 @@ void main()
 		float deltaTime = (float)(loopTime - lastTime);	// 前のフレームから何秒経ったか
 		lastTime = loopTime;							// 次フレームのために、現在時刻を記録
 
+		// 矢印キーで角度を変える
+		float limit = 89.0f * PI / 180.0f;	// 89度をラジアンにしたモノ
+		if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) yaw = yaw + 1.0f * deltaTime;
+		if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)  yaw = yaw - 1.0f * deltaTime;
+		if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)    pitch = pitch + 1.0f * deltaTime;
+		if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)  pitch = pitch - 1.0f * deltaTime;
+		// 天地がひっくり返らないようにする
+		if (pitch > limit)
+		{
+			pitch = limit;
+		}
+		else if(pitch < -limit)
+		{
+			pitch = -limit;
+		}
+
+		// 前の向きを作り直す
+		forward = directionFromAngles(yaw, pitch);
+
 		// 右の向きを調べる
-		Vec3 right = normalize(cross(Vec3(0.0f, 0.0f, -1.0f), Vec3(0.0f, 1.0f, 0.0f)));
+		Vec3 right = normalize(cross(forward, up));
+
+		// 床の上を歩くようにする
+		Vec3 walkForward = normalize(Vec3(forward.x, 0.0f, forward.z));
 
 		// 移動方向をまとめるための変数
 		Vec3 moveDir;
@@ -450,11 +509,11 @@ void main()
 		// キーが押されているかを調べる
 		if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
 		{
-			moveDir = moveDir + forward;
+			moveDir = moveDir + walkForward;
 		}
 		if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
 		{
-			moveDir = moveDir - forward;
+			moveDir = moveDir - walkForward;
 		}
 		if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
 		{
@@ -502,7 +561,7 @@ void main()
 		glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, viewMatrix.m);
 
 		// 箱を床のように描画する
-		int n = 5;
+		int n = 10;
 		for (int i = 0; i < n; i++)
 		{
 			for (int j = 0; j < n; j++)

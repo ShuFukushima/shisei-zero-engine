@@ -106,3 +106,12 @@ inline Vec3 normalize(const Vec3& a)
 		return Vec3(a.x * (1.0f / length), a.y * (1.0f / length), a.z * (1.0f / length));
 	}
 }
+
+inline Vec3 directionFromAngles(float yaw, float pitch)
+{
+	float x = cos(pitch) * sin(yaw);
+	float y = sin(pitch);
+	float z = -cos(pitch) * cos(yaw);
+
+	return Vec3(x, y, z);
+}

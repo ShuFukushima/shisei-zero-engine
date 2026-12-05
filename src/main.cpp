@@ -439,13 +439,17 @@ void main()
 	glEnable(GL_DEPTH_TEST);
 
 	// カメラをWASDで移動させる
-	Vec3 cameraPos = Vec3(0.0f, 1.0f, 2.0f);   // カメラの場所
-	Vec3 forward = Vec3(0.0f, 0.0f, -1.0f);    // 前の向き
-	Vec3 up = Vec3(0.0f, 1.0f, 0.0f);          // 上の向き
+	Vec3 cameraPos = Vec3(0.0f, 1.0f, 2.0f);	// カメラの場所
+	Vec3 forward = Vec3(0.0f, 0.0f, -1.0f);		// 前の向き
+	Vec3 up = Vec3(0.0f, 1.0f, 0.0f);			// 上の向き
 
 	// カメラの進む距離を一定にする
-	float speed = 3.0f;				// 1秒に進む距離
+	float speed = 2.0f;				// 1秒に進む距離
 	double lastTime = glfwGetTime();// 前のフレームの時刻
+
+	// カメラの視野角
+	float fovY = PI / 3.0f;
+	float fovSpeed = 0.5f;
 
 	// -----ここから毎フレーム-----
 
@@ -507,6 +511,16 @@ void main()
 		Vec3 moveDir;
 
 		// キーが押されているかを調べる
+		// 左 Shift が押されている間速度を3倍にする
+		if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS)
+		{
+			speed = 6.0f;
+		}
+		else
+		{
+			speed = 2.0f;
+		}
+
 		if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
 		{
 			moveDir = moveDir + walkForward;
@@ -531,12 +545,38 @@ void main()
 		{
 			moveDir = moveDir - up;
 		}
+		// Zキーが押されている間、視野角が狭くなる
+		if (glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS)
+		{
+			fovY -= fovSpeed * deltaTime;
+		}
+		else
+		{
+			fovY += fovSpeed * deltaTime;	
+		}
+		if (fovY < PI / 9.0f)
+		{
+			fovY = PI / 9.0f;
+		}
+		else if (fovY > PI / 3.0f)
+		{
+			fovY = PI / 3.0f;
+		}
+
+		// yawとpitchを0にして、カメラ位置を初期位置に
+		if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS)
+		{
+			yaw = 0.0f;
+			pitch = 0.0f;
+			forward = directionFromAngles(yaw, pitch);
+			cameraPos = Vec3(0.0f, 1.0f, 2.0f);	// 初期位置
+		}
 
 		moveDir = normalize(moveDir);							// 斜め入力時に大きさが1以上にならないようにする
 		cameraPos = cameraPos + moveDir * speed * deltaTime;	// カメラを移動させる
 		
 		// 使用するシェーダープログラムに送るための射影行列を作成
-		Mat4 projectionMatrix = Mat4::perspective(PI / 3.0f, aspect, 0.1f, 100.0f);
+		Mat4 projectionMatrix = Mat4::perspective(fovY, aspect, 0.1f, 100.0f);
 
 		// ----- render -----
 		// 塗りつぶす色を設定する

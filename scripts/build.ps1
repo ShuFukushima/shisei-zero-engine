@@ -19,6 +19,9 @@
 #   -CMake   CMakeLists.txt があってもなくても CMake を強制する
 #   -Env     環境変数の設定だけ行い、検出結果を表示して終了する(調査用)
 #   -Source  .cpp を1本だけビルドする(-Path より優先。CMakeLists.txt があっても無視する)
+#   -Release 配布用の構成でビルドする(CMake のときだけ。出力は build ではなく build-release)。
+#            最適化を入れ、C++ の実行時の部品を exe の中に入れる(Visual Studio の無い PC でも動くように)。
+#            この構成では assert が働かないので、math-tests はいつものビルドで走らせる
 #
 # -Source は「わざと壊して実測する」ための口である(style-guide §1.5-③ / 検査S15)。
 #   * -Path のフォルダ一括ビルドでは、壊した複製を同じフォルダへ置くと**両方**がビルドされて
@@ -37,7 +40,8 @@ param(
     [string]$Source = "",
     [switch]$Run,
     [switch]$CMake,
-    [switch]$Env
+    [switch]$Env,
+    [switch]$Release
 )
 
 $ErrorActionPreference = 'Stop'
@@ -170,10 +174,18 @@ $hasCMakeLists = Test-Path (Join-Path $target "CMakeLists.txt")
 if ($CMake -or $hasCMakeLists) {
     if (-not $hasCMakeLists) { Fail "-CMake が指定されましたが $target に CMakeLists.txt がありません。" }
     $buildDir = Join-Path $target "build"
-    Write-Output "[build-unit] CMake構成 -> $buildDir"
     # Visual Studio の「フォルダーを開く」と同じ Ninja 構成を使う。
     # 生成方式を省略すると、この環境では未導入の Visual Studio ジェネレーターが選ばれる。
-    & cmake -S $target -B $buildDir -G Ninja
+    $cmakeArgs = @('-S', $target, '-B', $buildDir, '-G', 'Ninja')
+    if ($Release) {
+        # 配布用: 最適化あり(Release)。MultiThreaded は、開発用の DLL(MSVCP140D.dll など)を
+        # 使わず、実行時の部品を exe に入れる指定。いつもの build フォルダとは分けておく
+        $buildDir = Join-Path $target "build-release"
+        $cmakeArgs = @('-S', $target, '-B', $buildDir, '-G', 'Ninja',
+                       '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded')
+    }
+    Write-Output "[build-unit] CMake構成 -> $buildDir"
+    & cmake @cmakeArgs
     if ($LASTEXITCODE -ne 0) { Fail "CMakeの構成に失敗しました (exit $LASTEXITCODE)" }
     & cmake --build $buildDir
     if ($LASTEXITCODE -ne 0) { Fail "ビルドに失敗しました (exit $LASTEXITCODE)" }

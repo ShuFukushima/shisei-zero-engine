@@ -11,3 +11,7 @@ stage5-retest/
 
 # 就活・個人情報(GitHub公開対象外)
 docs/private/
+
+# 配布用のビルドと、配る zip(scripts\package.ps1 が作る。作り直せるのでコミットしない)
+build-release/
+dist/
